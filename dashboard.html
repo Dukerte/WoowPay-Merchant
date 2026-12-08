@@ -373,6 +373,32 @@ display:flex; align-items:center; justify-content:center; background:linear-grad
 .tutorial-thumb{ flex:none; width:100%; }
 .video-close{ top:-44px; }
 }
+
+/* ── Cashback withdrawal request ── */
+.cb-withdraw-btn{ display:none; align-items:center; gap:8px; margin-top:14px; padding:11px 22px; border-radius:100px; border:none; cursor:pointer;
+background:linear-gradient(135deg,var(--gold-soft),var(--gold)); color:#1B1405; font-family:'Manrope','Noto Sans',sans-serif; font-weight:800; font-size:.88rem;
+box-shadow:0 10px 26px rgba(240,180,41,.35); transition:transform .15s, box-shadow .15s; }
+.cb-withdraw-btn:hover{ transform:translateY(-2px); box-shadow:0 14px 32px rgba(240,180,41,.45); }
+.cb-withdraw-btn svg{ width:16px; height:16px; }
+@media (max-width:480px){ .cb-withdraw-btn{ align-self:center; } }
+.wd-modal{ position:fixed; inset:0; z-index:110; display:none; align-items:center; justify-content:center; padding:20px; background:rgba(3,6,20,.82); backdrop-filter:blur(8px); overflow-y:auto; }
+.wd-modal.open{ display:flex; }
+.wd-box{ width:100%; max-width:440px; padding:26px 24px; border-radius:20px; background:linear-gradient(160deg,#0E1B42,#0A1840); border:1px solid rgba(92,212,238,.35); box-shadow:0 30px 90px rgba(0,0,0,.6); }
+.wd-box h3{ color:#fff; font-size:1.15rem; margin-bottom:4px; }
+.wd-sub{ color:var(--accent-soft); font-size:.8rem; margin-bottom:18px; line-height:1.5; }
+.wd-box .field{ margin-bottom:12px; }
+.wd-box .field input[readonly]{ opacity:.7; cursor:not-allowed; }
+.wd-hint{ color:var(--muted); font-size:.74rem; margin-top:5px; }
+.wd-err{ color:#FCA5A5; font-size:.82rem; min-height:18px; margin:4px 0 8px; }
+.wd-actions{ display:flex; gap:10px; margin-top:6px; }
+.wd-actions button{ flex:1; padding:12px; border-radius:12px; font-weight:700; font-size:.92rem; cursor:pointer; border:none; font-family:inherit; }
+.wd-cancel{ background:rgba(255,255,255,.08); color:#fff; border:1px solid rgba(255,255,255,.15)!important; }
+.wd-submit{ background:linear-gradient(135deg,var(--primary),var(--primary-dark)); color:#fff; }
+.wd-submit:disabled{ opacity:.6; cursor:not-allowed; }
+.wd-done{ text-align:center; padding:10px 0 4px; }
+.wd-done .tick{ width:58px; height:58px; margin:0 auto 14px; border-radius:50%; background:rgba(16,185,129,.18); color:var(--success); display:flex; align-items:center; justify-content:center; font-size:1.8rem; }
+.wd-done p{ color:#fff; font-weight:700; margin-bottom:6px; }
+.wd-done small{ color:var(--accent-soft); font-size:.8rem; line-height:1.5; display:block; margin-bottom:16px; }
 </style>
 </head>
 <body>
@@ -490,6 +516,7 @@ display:flex; align-items:center; justify-content:center; background:linear-grad
               Одоогийн үлдэгдэл
             </div>
             <div class="amount" id="cb-balance">0₮</div>
+<button class="cb-withdraw-btn" id="cb-withdraw-btn" type="button" onclick="openWithdraw()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M5 21h14"/></svg>Cashback татах</button>
           </div>
         </div>
 
@@ -531,6 +558,28 @@ display:flex; align-items:center; justify-content:center; background:linear-grad
 <div class="tutorial-eyebrow">Видео заавар</div>
 <div class="tutorial-title">Cashback, Буцаан олголт авах заавар</div>
 <button class="tutorial-btn" type="button"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Заавар үзэх</button>
+</div>
+</div>
+
+<div class="wd-modal" id="wd-modal" onclick="if(event.target===this)closeWithdraw()">
+<div class="wd-box">
+<div id="wd-form-view">
+<h3>Cashback татах хүсэлт</h3>
+<div class="wd-sub">Мэдээллээ шалгаад хүсэлтээ илгээнэ үү. Манай ажилтан шалгаад таны дансанд шилжүүлнэ.</div>
+<div class="field"><label>Бүртгэлтэй утасны дугаар</label><input type="text" id="wd-phone" readonly /></div>
+<div class="field"><label>Брэнд / Мерчантын нэр</label><input type="text" id="wd-brand" readonly /></div>
+<div class="field"><label>Дансны нэр</label><input type="text" id="wd-acc-name" maxlength="80" placeholder="Данс эзэмшигчийн нэр" /></div>
+<div class="field"><label>Дансны дугаар</label><input type="text" id="wd-acc-no" inputmode="numeric" maxlength="24" placeholder="Дансны дугаар" /></div>
+<div class="field"><label>Татах дүн (₮)</label><input type="number" id="wd-amount" inputmode="numeric" step="1" /><div class="wd-hint" id="wd-hint"></div></div>
+<div class="wd-err" id="wd-err"></div>
+<div class="wd-actions"><button type="button" class="wd-cancel" onclick="closeWithdraw()">Болих</button><button type="button" class="wd-submit" id="wd-submit" onclick="submitWithdraw()">Хүсэлт илгээх</button></div>
+</div>
+<div class="wd-done" id="wd-done-view" style="display:none;">
+<div class="tick">✓</div>
+<p>Хүсэлт амжилттай илгээгдлээ</p>
+<small>Манай ажилтан хүсэлтийг шалгаад таны дансанд шилжүүлнэ. Лавлах утас: 8910-0017, 8808-6719</small>
+<div class="wd-actions"><button type="button" class="wd-submit" onclick="closeWithdraw()">Хаах</button></div>
+</div>
 </div>
 </div>
 
@@ -614,6 +663,7 @@ async function login() {
       return;
     }
     const merchant = rows[0];
+merchant.phone = merchant.phone || phone;
     try { sessionStorage.setItem(LS_KEY, JSON.stringify(merchant)); } catch(e) {}
     showDashboard(merchant);
   } catch (e) {
@@ -632,6 +682,96 @@ document.getElementById('video-modal').classList.remove('open');
 document.getElementById('video-frame').innerHTML = '';
 }
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeTutorial(); });
+
+// ══════════════════════════════════════════════════════════════
+// CASHBACK WITHDRAWAL REQUEST (Google Sheet via Apps Script)
+// ══════════════════════════════════════════════════════════════
+// Set to true once the Apps Script has been redeployed with the
+// 'cashback_withdrawal' action. Until then it can be tested with ?wd=1
+const WITHDRAW_ENABLED = false;
+const WITHDRAW_MIN = 100000;
+const WITHDRAW_URL = 'https://script.google.com/macros/s/AKfycbxNs9AFpcqUi1W8mNSuZw1Y7-S8kEyQGIuWb6Xp5DGNLD_URPRJev4Io36zB0ciWIM3/exec';
+let currentMerchant = null;
+let currentBalance = 0;
+
+function withdrawAllowed() {
+return WITHDRAW_ENABLED || /[?&]wd=1/.test(location.search);
+}
+
+function updateWithdrawButton(balance) {
+currentBalance = balance;
+const btn = document.getElementById('cb-withdraw-btn');
+if (!btn) return;
+btn.style.display = (withdrawAllowed() && balance >= WITHDRAW_MIN) ? 'inline-flex' : 'none';
+}
+
+function wdKey() { return 'wp_wd_' + ((currentMerchant && currentMerchant.phone) || ''); }
+
+function openWithdraw() {
+if (!currentMerchant || currentBalance < WITHDRAW_MIN) return;
+const maxAmt = Math.floor(currentBalance);
+document.getElementById('wd-phone').value = currentMerchant.phone || '';
+document.getElementById('wd-brand').value = currentMerchant.brand_name || '';
+document.getElementById('wd-acc-name').value = '';
+document.getElementById('wd-acc-no').value = '';
+const amt = document.getElementById('wd-amount');
+amt.value = maxAmt; amt.min = WITHDRAW_MIN; amt.max = maxAmt;
+document.getElementById('wd-hint').textContent = 'Хамгийн багадаа ' + fmt(WITHDRAW_MIN) + ', хамгийн ихдээ ' + fmt(maxAmt) + '.';
+document.getElementById('wd-err').textContent = '';
+document.getElementById('wd-submit').disabled = false;
+document.getElementById('wd-submit').textContent = 'Хүсэлт илгээх';
+document.getElementById('wd-form-view').style.display = 'block';
+document.getElementById('wd-done-view').style.display = 'none';
+let last = 0;
+try { last = Number(localStorage.getItem(wdKey()) || 0); } catch (e) {}
+if (last && Date.now() - last < 24 * 3600 * 1000) {
+document.getElementById('wd-err').textContent = 'Та сүүлийн 24 цагт хүсэлт илгээсэн байна. Давтан илгээхээс өмнө ажилтантай холбогдоно уу.';
+}
+document.getElementById('wd-modal').classList.add('open');
+}
+
+function closeWithdraw() {
+document.getElementById('wd-modal').classList.remove('open');
+}
+
+async function submitWithdraw() {
+const errEl = document.getElementById('wd-err');
+const accName = document.getElementById('wd-acc-name').value.trim();
+const accNo = document.getElementById('wd-acc-no').value.replace(/\s/g, '');
+const amount = Math.floor(Number(document.getElementById('wd-amount').value));
+const maxAmt = Math.floor(currentBalance);
+errEl.textContent = '';
+if (accName.length < 2) { errEl.textContent = 'Дансны нэрээ оруулна уу.'; return; }
+if (!/^\d{6,24}$/.test(accNo)) { errEl.textContent = 'Дансны дугаарыг зөвхөн тоогоор оруулна уу.'; return; }
+if (!amount || amount < WITHDRAW_MIN) { errEl.textContent = 'Татах дүн хамгийн багадаа ' + fmt(WITHDRAW_MIN) + ' байна.'; return; }
+if (amount > maxAmt) { errEl.textContent = 'Татах дүн таны үлдэгдлээс (' + fmt(maxAmt) + ') их байна.'; return; }
+const btn = document.getElementById('wd-submit');
+btn.disabled = true; btn.textContent = 'Илгээж байна...';
+try {
+await fetch(WITHDRAW_URL, {
+method: 'POST',
+mode: 'no-cors',
+body: JSON.stringify({
+action: 'cashback_withdrawal',
+phone: currentMerchant.phone,
+brand_name: currentMerchant.brand_name,
+account_name: accName,
+account_number: accNo,
+amount: amount,
+balance: maxAmt,
+requested_at: new Date().toISOString()
+})
+});
+try { localStorage.setItem(wdKey(), String(Date.now())); } catch (e) {}
+document.getElementById('wd-form-view').style.display = 'none';
+document.getElementById('wd-done-view').style.display = 'block';
+} catch (e) {
+errEl.textContent = 'Сүлжээний алдаа гарлаа. Дахин оролдоно уу.';
+btn.disabled = false; btn.textContent = 'Хүсэлт илгээх';
+}
+}
+
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closeWithdraw(); });
 
 function toggleFold(id) {
   document.getElementById(id).classList.toggle('open');
@@ -654,7 +794,8 @@ async function showDashboard(merchant) {
   document.getElementById('login-screen').style.display = 'none';
   document.getElementById('app').style.display = 'block';
 
-  const brandName = merchant.brand_name || 'Мерчант';
+  currentMerchant = merchant;
+const brandName = merchant.brand_name || 'Мерчант';
   document.getElementById('d-brand').textContent = brandName;
   const todayStr = new Date().toLocaleDateString('mn-MN', { year: 'numeric', month: '2-digit', day: '2-digit', weekday: 'long' });
   document.getElementById('d-meta').textContent = [merchant.contact_name, todayStr].filter(Boolean).join(' · ');
@@ -861,6 +1002,7 @@ const counted = (d.getFullYear() * 12 + d.getMonth() + 1) >= (CASHBACK_START.yea
   const totalUnpaid = salesCb + custCb + merchCb;
 
   document.getElementById('cb-balance').textContent = fmt(totalUnpaid);
+updateWithdrawButton(totalUnpaid);
 
   const pct = Math.min(100, Math.round((totalUnpaid / minPayout) * 100));
   const progressEl = document.getElementById('cb-payout-progress');
