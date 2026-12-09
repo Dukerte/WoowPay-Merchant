@@ -805,7 +805,7 @@ const brandName = merchant.brand_name || 'Мерчант';
   const [sales, cashback, breakdown] = await Promise.all([
     rpc('get_merchant_sales', { p_merchant_id: merchant.id }).catch(() => []),
     rpc('get_merchant_cashback', { p_merchant_id: merchant.id }).catch(() => []),
-    rpc('get_merchant_cashback_breakdown', { p_merchant_id: merchant.id }).catch(() => [])
+    rpc('get_merchant_cashback_balance', { p_merchant_id: merchant.id }).catch(() => [])
   ]);
 
   const b = (breakdown && breakdown[0]) || {};
@@ -982,6 +982,9 @@ function renderCashbackBreakdown(b, salesRows, rawCategory) {
   const tier = normalizeTier(rawCategory);
   const tierBase = tier ? CASHBACK_BASE[tier] : 0;
   const tierRate = tier ? CASHBACK_RATES[tier] : 0;
+// Months before this key are greyed out: pre-launch months, or months already paid out.
+const cfDate = b.counted_from ? new Date(b.counted_from) : null;
+const countedFromKey = cfDate ? cfDate.getFullYear() * 12 + cfDate.getMonth() + 1 : CASHBACK_START.year * 12 + CASHBACK_START.month;
 
   // Cashback is earned per calendar month: a month only counts once its
   // sales reach the tier's base threshold, and only that month's sales are
@@ -995,10 +998,10 @@ function renderCashbackBreakdown(b, salesRows, rawCategory) {
       const amount = Number(r.sales_amount || 0);
       const qualified = !!(tier && amount >= tierBase);
       const monthCb = qualified ? amount * tierRate : 0;
-const counted = (d.getFullYear() * 12 + d.getMonth() + 1) >= (CASHBACK_START.year * 12 + CASHBACK_START.month);
+const counted = (d.getFullYear() * 12 + d.getMonth() + 1) >= countedFromKey;
       return { label: `${d.getMonth() + 1}-р сар, ${d.getFullYear()}`, amount, qualified, monthCb, counted };
     });
-  const salesCb = monthRows.reduce((s, m) => s + (m.counted ? m.monthCb : 0), 0);
+  const salesCb = Number(b.sales_cashback || 0);
   const totalUnpaid = salesCb + custCb + merchCb;
 
   document.getElementById('cb-balance').textContent = fmt(totalUnpaid);
