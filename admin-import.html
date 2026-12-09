@@ -227,6 +227,7 @@ select.cat-select:focus{ border-color:var(--primary); }
       <input type="text" id="cred-filter" placeholder="Утас эсвэл нэрээр шүүх..." oninput="filterMerchantList()" />
       <span class="cred-count" id="cred-count"></span>
       <button class="btn btn-secondary cred-btn-small" onclick="toggleNewMerchantForm()">+ Шинэ мерчант</button>
+      <button class="btn btn-secondary cred-btn-small" onclick="downloadCashbackReport()">⬇ Cashback тайлан (Excel)</button>
     </div>
 
     <div class="new-merchant-form row-hidden" id="new-merchant-form">
@@ -888,12 +889,45 @@ async function updateMerchantField(id, field, inputEl) {
   }
 }
 
+async function downloadCashbackReport() {
+  const btn = event && event.target;
+  if (btn) { btn.disabled = true; btn.dataset.t = btn.textContent; btn.textContent = 'Бэлтгэж байна...'; }
+  try {
+    const res = await fetch(`${SUPA_URL}/rest/v1/rpc/get_cashback_report`, {
+      method: 'POST', headers: authHeaders(), body: '{}'
+    });
+    if (!res.ok) { alert('Тайлан татахад алдаа гарлаа. Дахин нэвтэрч үзнэ үү.'); return; }
+    const rows = await res.json();
+    const months = [...new Set(rows.flatMap(r => Object.keys(r.monthly_sales || {})))].sort();
+    const head = ['Утас', 'Брэнд нэр', 'Холбоо барих', 'Ангилал']
+      .concat(months.map(m => m + ' борлуулалт'))
+      .concat(['Борлуулалтын Cashback', 'Урилгын Cashback', 'Нийт Cashback', '100,000₮-д хүрсэн эсэх', 'Тооцсон эхлэх сар']);
+    const r1 = n => Math.round(Number(n || 0) * 10) / 10;
+    const body = rows
+      .slice()
+      .sort((a, b) => Number(b.total_unpaid) - Number(a.total_unpaid))
+      .map(r => [String(r.phone || ''), r.brand_name || '', r.contact_name || '', normalizeCategory(r.category) || '']
+        .concat(months.map(m => Number((r.monthly_sales || {})[m] || 0)))
+        .concat([r1(r.sales_cashback), r1(r.referral_cashback), r1(r.total_unpaid),
+          Number(r.total_unpaid) >= CASHBACK_MIN_PAYOUT ? 'Тийм' : 'Үгүй', r.counted_from ? String(r.counted_from).slice(0, 7) : '']));
+    const ws = XLSX.utils.aoa_to_sheet([head].concat(body));
+    ws['!cols'] = head.map((h, i) => ({ wch: i === 1 ? 32 : (i < 4 ? 16 : 20) }));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, ws, 'Cashback');
+    XLSX.writeFile(wb, 'Cashback_tailan_' + new Date().toISOString().slice(0, 10) + '.xlsx');
+  } catch (e) {
+    alert('Сүлжээний алдаа гарлаа.');
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = btn.dataset.t || '⬇ Cashback тайлан (Excel)'; }
+  }
+}
+
 async function loadCashbackBadge(id) {
   const amtEl = document.getElementById(`cred-cb-amount-${id}`);
   if (!amtEl) return;
   amtEl.textContent = '…';
   try {
-    const res = await fetch(`${SUPA_URL}/rest/v1/rpc/get_merchant_cashback_breakdown`, {
+    const res = await fetch(`${SUPA_URL}/rest/v1/rpc/get_merchant_cashback_balance`, {
       method: 'POST', headers: authHeaders(), body: JSON.stringify({ p_merchant_id: id })
     });
     if (!res.ok) { amtEl.textContent = '—'; return; }
@@ -912,7 +946,7 @@ async function markCashbackPaid(id) {
   const savedEl = document.getElementById(`cred-cb-saved-${id}`);
   if (!confirm('Энэ мерчантын төлөгдөөгүй Cashback-ийг олгосон гэж тэмдэглэх үү?')) return;
   try {
-    const bres = await fetch(`${SUPA_URL}/rest/v1/rpc/get_merchant_cashback_breakdown`, {
+    const bres = await fetch(`${SUPA_URL}/rest/v1/rpc/get_merchant_cashback_balance`, {
       method: 'POST', headers: authHeaders(), body: JSON.stringify({ p_merchant_id: id })
     });
     const brows = await bres.json();
